@@ -5,6 +5,7 @@ from enum import Enum
 from typing import Any, Dict, List, Optional, Tuple, Union
 
 import ornitho
+from ornitho.api_exception import ObjectNotFoundException
 import ornitho.model.form
 from ornitho import APIException
 from ornitho.model.abstract import (
@@ -353,10 +354,20 @@ class Observation(
     @check_raw_data("observers")
     def medias(self) -> Optional[List[Media]]:
         if self._medias is None and "medias" in self._raw_data["observers"][0]:
-            self._medias = [
-                Media.get(media["@id"])
-                for media in self._raw_data["observers"][0]["medias"]
-            ]
+            self._medias = []
+            for media in self._raw_data["observers"][0]["medias"]:
+                try:
+                    medium = Media.get(media["@id"])
+                except ObjectNotFoundException:
+                    medium = None
+
+                if medium is None:
+                    media["obid"] = self.id_
+                    media.setdefault("insert_date", self._raw_data["observers"][0].get("insert_date"))
+                    medium = Media.create_from_ornitho_json(media)
+                if medium is not None:
+                    self._medias.append(medium)
+
         return self._medias
 
     @property  # type: ignore
@@ -802,6 +813,13 @@ class Observation(
             if "committees_validation" in self._raw_data["observers"][0]
             and "cavs" in self._raw_data["observers"][0]["committees_validation"]
             else None
+        )
+
+    @property  # type: ignore
+    @check_raw_data("observers")
+    def committees_validation(self) -> Optional[dict]:
+        return (
+            self._raw_data["observers"][0].get("committees_validation", None)
         )
 
     @property  # type: ignore

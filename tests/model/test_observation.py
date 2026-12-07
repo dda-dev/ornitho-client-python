@@ -6,6 +6,7 @@ from unittest.mock import MagicMock
 import pytz
 
 import ornitho
+from ornitho.api_exception import ObjectNotFoundException
 from ornitho import (
     APIException,
     Detail,
@@ -397,6 +398,66 @@ class TestObservation(TestCase):
         self.assertIsNotNone(medias)
         self.assertEqual(len(obs_json["observers"][0]["medias"]), len(medias))
         mock_media.get.assert_called_with(obs_json["observers"][0]["medias"][1]["@id"])
+
+    @mock.patch("ornitho.model.observation.Media")
+    def test_medias_not_found_fallback(self, mock_media):
+        mock_media.get.side_effect = ObjectNotFoundException("not found")
+        mock_media.create_from_ornitho_json.side_effect = lambda data: data
+
+        obs_json = {
+            "observers": [
+                {
+                    "id_sighting": "44874562",
+                    "medias": [{"@id": "111111"}, {"@id": "2222222"}],
+                }
+            ]
+        }
+        obs = Observation.create_from_ornitho_json(obs_json)
+        medias = obs.medias
+        self.assertEqual(2, len(medias))
+        self.assertEqual(2, mock_media.create_from_ornitho_json.call_count)
+        for media in medias:
+            self.assertEqual(obs.id_, media["obid"])
+
+    @mock.patch("ornitho.model.observation.Media")
+    def test_medias_fallback_insert_date(self, mock_media):
+        mock_media.get.side_effect = ObjectNotFoundException("not found")
+        mock_media.create_from_ornitho_json.side_effect = lambda data: data
+
+        obs_insert_date = {"@timestamp": "1584206291"}
+        own_insert_date = {"@timestamp": "1600000000"}
+        obs_json = {
+            "observers": [
+                {
+                    "id_sighting": "44874562",
+                    "insert_date": obs_insert_date,
+                    "medias": [
+                        {"@id": "111111"},
+                        {"@id": "2222222", "insert_date": own_insert_date},
+                    ],
+                }
+            ]
+        }
+        medias = Observation.create_from_ornitho_json(obs_json).medias
+        # missing -> copied from observation
+        self.assertEqual(obs_insert_date, medias[0]["insert_date"])
+        # present -> kept
+        self.assertEqual(own_insert_date, medias[1]["insert_date"])
+        # observation's own value untouched
+        self.assertEqual(obs_insert_date, obs_json["observers"][0]["insert_date"])
+
+    def test_committees_validation(self):
+        self.assertIsNone(self.observation.committees_validation)
+
+        validation = {"chn": "ACCEPTED"}
+        obs = Observation.create_from_ornitho_json(
+            {
+                "observers": [
+                    {"id_sighting": "44874562", "committees_validation": validation}
+                ]
+            }
+        )
+        self.assertEqual(validation, obs.committees_validation)
 
     def test_media_urls(self):
         self.assertIsNone(self.observation.media_urls)
