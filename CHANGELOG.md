@@ -29,10 +29,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - made `place` updatable (especially the wkt field)
 - made `colony_nests` updatable
 - `committees_validation` added to `observation` model
+- `get_places` class method added to `place`, fetching several places by id in one request
+- `url` property added to `media` (photo URL, otherwise `path/filename`)
 
 ### Changed
 
 - override default repr
+- `media` properties no longer raise `KeyError` on missing fields but return fallbacks
+  (`""`, `"unknown"` for `name`, `-1` for `traid`, `False` for flags, `type` for `media`);
+  a missing `insert_date` returns the Unix epoch (1970-01-01, UTC)
+- `media.insert_date` accepts a plain timestamp in addition to `{"@timestamp": ...}`
 
 ### Fixed
 
@@ -40,6 +46,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - return `local_admin_unit` as `municipality` property in `observer` (just an unexpected API change by BVN)
 - return empty list if observer has no rights
 - fix empty wkt for point places
+- `observation.medias` no longer fails if a media cannot be fetched; it is built from the
+  observation's inline media data instead, inheriting the observation's `insert_date` if missing
 
 ## [0.3.0] - 2022-03-10
 
