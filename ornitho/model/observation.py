@@ -355,6 +355,7 @@ class Observation(
 
                 if medium is None:
                     media["obid"] = self.id_
+                    media.setdefault("insert_date", self._raw_data["observers"][0].get("insert_date"))
                     medium = Media.create_from_ornitho_json(media)
                 if medium is not None:
                     self._medias.append(medium)

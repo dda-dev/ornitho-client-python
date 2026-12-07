@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Optional
 
 from ornitho.model.abstract import BaseModel
@@ -28,8 +28,9 @@ class Media(BaseModel):
         return self._raw_data.get("advanced_observer") == "1"
 
     @property
-    def traid(self) -> int:        
-        return int(self._raw_data.get("traid")) if self._raw_data.get("traid") is not None else -1
+    def traid(self) -> int:
+        traid = self._raw_data.get("traid")
+        return int(traid) if traid is not None else -1
 
     @property
     def tra_hidden(self) -> bool:
@@ -62,20 +63,23 @@ class Media(BaseModel):
     @property
     def insert_date(self) -> datetime:
         if self._raw_data.get("insert_date") is None:
-            return datetime.now()
-        timing = datetime.fromtimestamp(
-            int(self._raw_data["insert_date"]["@timestamp"]),
-        ).astimezone()
-        return timing
+            # better would be to return None; for compatibility reasons a
+            # timezone-aware Unix epoch is returned as "unknown" sentinel
+            return datetime.fromtimestamp(0, tz=timezone.utc)
+        raw = self._raw_data["insert_date"]
+        # may be {"@timestamp": ...} or a plain timestamp (e.g. copied from the observation)
+        timestamp = raw["@timestamp"] if isinstance(raw, dict) else raw
+        return datetime.fromtimestamp(int(timestamp)).astimezone()
 
     @property
     def url(self) -> str:
-        url = self.photo
-        if not url and self._raw_data.get("path") is not None and self._raw_data.get("filename") is not None:
-            url = self._raw_data.get("path")+"/"+self._raw_data.get("filename")
-        else:
-            url = ""
-        return url
+        if self.photo:
+            return self.photo
+        path = self._raw_data.get("path")
+        filename = self._raw_data.get("filename")
+        if path is not None and filename is not None:
+            return f"{path}/{filename}"
+        return ""
 
     @property
     def photo(self) -> str:
