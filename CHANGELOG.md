@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `get_sites` method added to `Site` model (POST /protocol/sites/get_sites)
+- `get_places` method added to `Place` model (POST /places/get_places)
 - `create_empty` and `add_observations` methods added to `form`, splitting the two phases
   of `form.create` so a caller can persist the form id before any real observation is sent
   to ornitho. `form.create` is unchanged and now calls both.
@@ -31,6 +33,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `committees_validation` added to `observation` model
 - `get_places` class method added to `place`, fetching several places by id in one request
 - `url` property added to `media` (photo URL, otherwise `path/filename`)
+- made `admin_hidden` of `observation` updatable
 
 ### Changed
 
@@ -48,6 +51,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - fix empty wkt for point places
 - `observation.medias` no longer fails if a media cannot be fetched; it is built from the
   observation's inline media data instead, inheriting the observation's `insert_date` if missing
+- `refresh` raises `ObjectNotFoundException` instead of a `TypeError` when the API
+  answers `[null]`, as `protocol/sites/<id>` does for a deleted site
 
 ## [0.3.0] - 2022-03-10
 

@@ -190,6 +190,40 @@ class TestAPIRequester(TestCase):
             headers, {"User-Agent": f"API Python Client/{ornitho.__version__}"}
         )
 
+    def test_format_for_log(self):
+        max_items = ornitho.log_list_max_items
+        ornitho.log_list_max_items = 3
+        self.assertEqual("None", APIRequester.format_for_log(None))
+        self.assertEqual(
+            "{'id': [1, 2, 3]}", APIRequester.format_for_log({"id": [1, 2, 3]})
+        )
+        self.assertEqual(
+            "{'id': [1, 2, 3, ... (5 items)], 'name': 'test'}",
+            APIRequester.format_for_log({"id": [1, 2, 3, 4, 5], "name": "test"}),
+        )
+        self.assertEqual(
+            "[{'id': [1, 2, 3, ... (4 items)]}]",
+            APIRequester.format_for_log([{"id": [1, 2, 3, 4]}]),
+        )
+        ornitho.log_list_max_items = None
+        self.assertEqual(
+            "{'id': [1, 2, 3, 4, 5]}",
+            APIRequester.format_for_log({"id": [1, 2, 3, 4, 5]}),
+        )
+        ornitho.log_list_max_items = max_items
+
+    def test_truncate_for_log(self):
+        max_length = ornitho.log_body_max_length
+        ornitho.log_body_max_length = 5
+        self.assertEqual("'abc'", APIRequester.truncate_for_log("abc"))
+        self.assertEqual("[1]", APIRequester.truncate_for_log([1]))
+        self.assertEqual(
+            "'abcd... (5 more chars)", APIRequester.truncate_for_log("abcdefgh")
+        )
+        ornitho.log_body_max_length = None
+        self.assertEqual("'abcdefgh'", APIRequester.truncate_for_log("abcdefgh"))
+        ornitho.log_body_max_length = max_length
+
     def test_request_raw(self):
         # Case 1: GET Method
         self.requester.session.request = MagicMock(
@@ -568,3 +602,37 @@ class TestAPIRequester(TestCase):
                 short_version=True,
             ),
         )
+
+    def test_cache_filter_fn(self):
+        def url(path, headers=None):
+            return Mock(
+                url=f"https://www.ornitho.de/api/{path}?user_email=a&user_pw=b",
+                headers=headers or {},
+            )
+
+        # Direct calls of master data and the field list are cached
+        self.assertTrue(ornitho.cache_filter_fn(url("observers/1")))
+        self.assertTrue(ornitho.cache_filter_fn(url("observers/current")))
+        self.assertTrue(ornitho.cache_filter_fn(url("species/2")))
+        self.assertTrue(ornitho.cache_filter_fn(url("fields")))
+        self.assertTrue(ornitho.cache_filter_fn(url("fields/3")))
+        self.assertTrue(ornitho.cache_filter_fn(url("taxo_groups/4")))
+        self.assertTrue(ornitho.cache_filter_fn(url("families/5")))
+        self.assertTrue(ornitho.cache_filter_fn(url("territorial_units/6")))
+        self.assertTrue(ornitho.cache_filter_fn(url("local_admin_units/7")))
+        self.assertTrue(ornitho.cache_filter_fn(url("entities/8")))
+
+        # Paginated responses are never cached
+        self.assertFalse(
+            ornitho.cache_filter_fn(url("fields", headers={"pagination_key": "key"}))
+        )
+
+        # Everything else is not cached
+        self.assertFalse(ornitho.cache_filter_fn(url("observers")))
+        self.assertFalse(ornitho.cache_filter_fn(url("observers/rights/1")))
+        self.assertFalse(ornitho.cache_filter_fn(url("species")))
+        self.assertFalse(ornitho.cache_filter_fn(url("taxo_groups")))
+        self.assertFalse(ornitho.cache_filter_fn(url("observations/9")))
+        self.assertFalse(ornitho.cache_filter_fn(url("places/10")))
+        self.assertFalse(ornitho.cache_filter_fn(url("media/11")))
+        self.assertFalse(ornitho.cache_filter_fn(url("protocol/sites/12")))
