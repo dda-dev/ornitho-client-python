@@ -109,6 +109,12 @@ class TestObservation(TestCase):
                         },
                         "relations": [{"with": "56436655", "type": "same"}],
                         "direction": {"degree": "360"},
+                        "mortality": {
+                            "comment": "Fliegt gegen PKW",
+                            "death_cause2": "ROAD_VEHICLE",
+                            "wounded": "1",
+                            "road_type2": "SECONDARY_ROAD",
+                        },
                     },
                     "protocol": {
                         "nest_number": {
@@ -932,6 +938,31 @@ class TestObservation(TestCase):
 
     def test_colony_extended_nb_construction_nests(self):
         self.assertEqual(0, self.observation.colony_extended_nb_construction_nests)
+
+    def test_mortality_wounded(self):
+        self.assertTrue(self.observation.mortality_wounded)
+
+    def test_mortality_wounded_dead(self):
+        observation = Observation.create_from_ornitho_json(
+            {
+                "observers": [
+                    {
+                        "extended_info": {
+                            "mortality": {
+                                "death_cause2": "PREDATION",
+                                "wounded": "0",
+                                "predation2": "BIRD",
+                            }
+                        }
+                    }
+                ]
+            }
+        )
+        self.assertFalse(observation.mortality_wounded)
+
+    def test_mortality_wounded_none(self):
+        observation = Observation.create_from_ornitho_json({"observers": [{}]})
+        self.assertIsNone(observation.mortality_wounded)
 
     def test_nest_number(self):
         self.assertEqual(
