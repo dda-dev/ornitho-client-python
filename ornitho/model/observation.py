@@ -1107,6 +1107,24 @@ class Observation(
 
     @property  # type: ignore
     @check_raw_data("observers")
+    def mortality_wounded(self) -> Optional[bool]:
+        """True for a wounded bird, False for a dead one, None without mortality info"""
+        mortality = (
+            self._raw_data["observers"][0].get("extended_info", {}).get("mortality", {})
+        )
+        return mortality["wounded"] == "1" if "wounded" in mortality else None
+
+    @property  # type: ignore
+    @check_raw_data("observers")
+    def has_death(self) -> Optional[int]:
+        """The mortality flag of ornitho, for a dead or wounded bird:
+        1 when the mortality module is activated, 2 when extra mortality data is
+        present (see mortality_wounded). None without the flag."""
+        has_death = self._raw_data["observers"][0].get("has_death")
+        return int(has_death) if has_death is not None else None
+
+    @property  # type: ignore
+    @check_raw_data("observers")
     def nest_number(self) -> Optional[int]:
         if (
             "protocol" in self._raw_data["observers"][0]

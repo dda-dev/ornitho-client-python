@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `mortality_wounded` added to `observation` model
+- `has_death` added to `observation` model
 - `get_sites` method added to `Site` model (POST /protocol/sites/get_sites)
 - `get_places` method added to `Place` model (POST /places/get_places)
 - `create_empty` and `add_observations` methods added to `form`, splitting the two phases
