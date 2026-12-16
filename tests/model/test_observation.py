@@ -72,6 +72,7 @@ class TestObservation(TestCase):
                     "admin_hidden_type": "question",
                     "comment": "comment",
                     "hidden_comment": "hidden_comment",
+                    "has_death": "2",
                     "source": "WEB",
                     "insert_date": "1573995175",
                     "is_exported": "1",
@@ -959,6 +960,11 @@ class TestObservation(TestCase):
             }
         )
         self.assertFalse(observation.mortality_wounded)
+
+    def test_has_death(self):
+        self.assertEqual(2, self.observation.has_death)
+        observation = Observation.create_from_ornitho_json({"observers": [{}]})
+        self.assertIsNone(observation.has_death)
 
     def test_mortality_wounded_none(self):
         observation = Observation.create_from_ornitho_json({"observers": [{}]})
